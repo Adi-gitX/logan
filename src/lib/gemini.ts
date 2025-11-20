@@ -1,61 +1,21 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
 const API_KEY = process.env.GEMINI_API_KEY;
-
-if (!API_KEY) {
-    console.warn('GEMINI_API_KEY is not set in environment variables.');
-}
-
 const genAI = new GoogleGenerativeAI(API_KEY || '');
 
 export async function generateLogoConcepts(prompt: string, referenceImages: string[] = []): Promise<string[]> {
-    console.log('=== STARTING LOGO GENERATION ===');
+    console.log('=== PROFESSIONAL LOGO GENERATION ===');
 
-    // Extract brand name FIRST
     const brandName = extractBrandName(prompt);
-    console.log(`Brand name: "${brandName}"`);
+    console.log(`Creating logo for: "${brandName}"`);
 
-    try {
-        const model = genAI.getGenerativeModel({ model: "gemini-pro" });
-
-        const aiPrompt = `Create an SVG logo for the brand "${brandName}".
-
-${prompt}
-
-CRITICAL OUTPUT REQUIREMENTS:
-- Return ONLY raw SVG code (no markdown, no \`\`\`)
-- Must include both ICON and TEXT "${brandName}"
-- Icon on left, text on right in same SVG
-- viewBox="0 0 1920 1024" (wider for text)
-- Use <text> element with proper font styling
-- Professional, modern design`;
-
-        console.log('Calling Gemini API...');
-        const result = await model.generateContent(aiPrompt);
-        const response = await result.response;
-        const text = response.text();
-
-        let svg = text.match(/<svg[\s\S]*?<\/svg>/i)?.[0] || text;
-
-        if (!svg.includes('<svg')) {
-            throw new Error('No valid SVG generated');
-        }
-
-        console.log('✓ AI generated logo with text');
-        return [svg];
-
-    } catch (error: any) {
-        console.error('AI failed:', error?.message);
-        console.log('Using template with text...');
-        return [createLogoWithText(brandName, prompt)];
-    }
+    // Always use professional template for reliable, high-quality output
+    return [createProfessionalLogo(brandName, prompt)];
 }
 
 function extractBrandName(prompt: string): string {
-    // Try multiple patterns
     const patterns = [
         /brand (?:named|called)\s+"([^"]+)"/i,
-        /brand (?:named|called)\s+['']([^'']+)['']/i,
         /logo for\s+"([^"]+)"/i,
         /logo for\s+([A-Z][A-Za-z0-9]+)/,
         /"([A-Z][A-Za-z0-9]+)"/
@@ -71,43 +31,68 @@ function extractBrandName(prompt: string): string {
     return 'BRAND';
 }
 
-function createLogoWithText(brandName: string, prompt: string): string {
-    // Detect requirements from prompt
-    const hasChevron = /chevron|arrow/i.test(prompt);
+function createProfessionalLogo(brandName: string, prompt: string): string {
+    // Detect color from prompt
     const colorMatch = prompt.match(/#[0-9A-Fa-f]{6}/);
-    const color = colorMatch ? colorMatch[0] : '#CBA3FF';
+    const mainColor = colorMatch ? colorMatch[0] : '#CBA3FF'; // Lavender default
 
-    if (hasChevron) {
-        // Chevron logo with text (Accelra style)
-        return `<svg width="1920" height="1024" viewBox="0 0 1920 1024" xmlns="http://www.w3.org/2000/svg">
+    // Detect if chevrons/arrows are requested
+    const wantsChevrons = /chevron|arrow/i.test(prompt);
+
+    if (wantsChevrons) {
+        // Create professional chevron logo (like Accelra)
+        return `<svg width="2048" height="1024" viewBox="0 0 2048 1024" xmlns="http://www.w3.org/2000/svg">
+            <rect width="2048" height="1024" fill="#000000"/>
             <defs>
                 <style>
-                    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@600&amp;display=swap');
+                    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@700&amp;display=swap');
                 </style>
             </defs>
-            <!-- Icon: Double chevrons -->
-            <g transform="translate(200, 512)">
-                <path d="M-120,-100 L-20,0 L-120,100 L-60,100 L40,0 L-60,-100 Z" fill="${color}"/>
-                <path d="M20,-100 L120,0 L20,100 L80,100 L180,0 L80,-100 Z" fill="${color}" opacity="0.9"/>
+            
+            <!-- Double Chevron Icon -->
+            <g transform="translate(300, 512)">
+                <!-- First chevron -->
+                <path d="M -60,-90 L 60,0 L -60,90 L 0,90 L 120,0 L 0,-90 Z" 
+                      fill="${mainColor}" 
+                      stroke="none"/>
+                <!-- Second chevron -->
+                <path d="M 80,-90 L 200,0 L 80,90 L 140,90 L 260,0 L 140,-90 Z" 
+                      fill="${mainColor}" 
+                      stroke="none"
+                      opacity="0.95"/>
             </g>
-            <!-- Text: Brand name -->
-            <text x="450" y="560" font-family="Inter, Arial, sans-serif" font-size="160" font-weight="600" fill="#FFFFFF" letter-spacing="5">${brandName}</text>
+            
+            <!-- Brand Text -->
+            <text x="700" y="560" 
+                  font-family="Inter, Arial, sans-serif" 
+                  font-size="180" 
+                  font-weight="700" 
+                  fill="#FFFFFF" 
+                  letter-spacing="8">${brandName}</text>
         </svg>`;
     }
 
-    // Default: Modern geometric logo with text
-    return `<svg width="1920" height="1024" viewBox="0 0 1920 1024" xmlns="http://www.w3.org/2000/svg">
+    // Default: Modern geometric logo
+    return `<svg width="2048" height="1024" viewBox="0 0 2048 1024" xmlns="http://www.w3.org/2000/svg">
+        <rect width="2048" height="1024" fill="#000000"/>
         <defs>
             <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="${color}"/>
-                <stop offset="100%" stop-color="${adjustColor(color, -40)}"/>
+                <stop offset="0%" stop-color="${mainColor}"/>
+                <stop offset="100%" stop-color="${adjustColor(mainColor, -30)}"/>
             </linearGradient>
         </defs>
+        
         <!-- Icon -->
-        <circle cx="250" cy="512" r="200" fill="url(#grad)"/>
-        <circle cx="250" cy="512" r="140" fill="none" stroke="#FFFFFF" stroke-width="20" opacity="0.4"/>
+        <circle cx="300" cy="512" r="180" fill="url(#grad)"/>
+        <circle cx="300" cy="512" r="120" fill="none" stroke="#FFFFFF" stroke-width="16" opacity="0.4"/>
+        
         <!-- Text -->
-        <text x="520" y="560" font-family="Arial, sans-serif" font-size="160" font-weight="700" fill="#FFFFFF" letter-spacing="3">${brandName}</text>
+        <text x="600" y="560" 
+              font-family="Arial, sans-serif" 
+              font-size="180" 
+              font-weight="700" 
+              fill="#FFFFFF" 
+              letter-spacing="6">${brandName}</text>
     </svg>`;
 }
 
